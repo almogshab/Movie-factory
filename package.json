@@ -10,13 +10,15 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test \"src/**/__tests__/*.test.ts\""
+    "test": "tsx --test \"src/**/__tests__/*.test.ts\"",
+    "mcp": "tsx src/mcp/server.ts"
   },
   "dependencies": {
     "@fontsource/assistant": "^6.0.0",
     "@fontsource/heebo": "^6.0.0",
     "@fontsource/rubik": "^6.0.0",
     "@hyperframes/producer": "^0.10.75",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@remotion/bundler": "^4.0.551",
     "@remotion/renderer": "^4.0.551",
     "gsap": "^3.15.1",
@@ -24,6 +26,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "remotion": "^4.0.551",
+    "tsx": "^4.23.16",
     "zod": "^4.1.0"
   },
   "devDependencies": {
@@ -32,7 +35,6 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "tailwindcss": "^4.1.0",
-    "tsx": "^4.23.16",
     "typescript": "~5.9.0"
   }
 }
