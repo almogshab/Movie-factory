@@ -45,7 +45,14 @@ export const VideoProjectConfigSchema = z.object({
   theme: ThemeSchema,
   audio: AudioSchema,
   captions: CaptionsSchema,
-  scenes: z.array(SceneSchema).min(1),
+  scenes: z.array(SceneSchema).min(1).superRefine((scenes, ctx) => {
+    // Assets are mapped by scene.id, so a repeated id would mix up media between scenes.
+    const seen = new Set<string>();
+    scenes.forEach((scene, i) => {
+      if (seen.has(scene.id)) ctx.addIssue({ code: 'custom', message: `מזהה סצנה כפול: ${scene.id}`, path: [i, 'id'] });
+      seen.add(scene.id);
+    });
+  }),
   status: StatusSchema,
   outputPath: z.string().optional(),
   renderError: z.string().optional(),

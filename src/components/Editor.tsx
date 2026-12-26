@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react';
 import { AspectRatioSchema, computeTotalDuration, FpsSchema, VideoProjectConfigSchema, type Scene, type VideoProjectConfig as Config } from '@/lib/schema/project';
 import { AssetField } from './AssetField';
 import { EnginePicker } from './EnginePicker';
+import { ImportPanel } from './ImportPanel';
 import { Preview } from './Preview';
+import { SubtitleImport } from './SubtitleImport';
 
 const FONTS = ['Heebo', 'Rubik', 'Assistant', 'Arial', 'Georgia'].map((f) => `${f}, Arial, sans-serif`);
 const SCENE_TYPES = { text: 'טקסט', image: 'תמונה', video: 'וידאו' };
@@ -136,6 +138,12 @@ export function Editor({ initial }: { initial: Config }) {
           </div>
         </section>
 
+        <ImportPanel
+          project={project}
+          onScenes={(added, replace) => { setScenes((list) => (replace ? added : [...list, ...added])); setSelected(added[0].id); }}
+          onProject={(next) => { setProject(next); setSelected(next.scenes[0].id); }}
+        />
+
         <section className='panel space-y-3'>
           <h2 className='font-bold'>עיצוב</h2>
           <div className='flex flex-wrap gap-4'>
@@ -202,9 +210,10 @@ export function Editor({ initial }: { initial: Config }) {
             <label>גודל פונט<input className='field' type='number' min={1} value={captions.style.fontSize || ''} onChange={(e) => patchCaptions({ style: { ...captions.style, fontSize: Number(e.target.value) } })} /></label>
             <label>צבע<input className='field' type='color' value={captions.style.color} onChange={(e) => patchCaptions({ style: { ...captions.style, color: e.target.value } })} /></label>
           </div>
+          <SubtitleImport onImport={(segments) => patchCaptions({ segments, enabled: true })} />
           {captions.segments.map((c, i) => (
             <div key={i} className='flex items-end gap-2'>
-              <label className='grow'>טקסט<input className='field' value={c.text} onChange={(e) => patchSegment(i, { text: e.target.value })} /></label>
+              <label className='grow'>טקסט<textarea className='field' rows={c.text.split('\n').length} value={c.text} onChange={(e) => patchSegment(i, { text: e.target.value })} /></label>
               {([['start', 'התחלה'], ['end', 'סיום']] as const).map(([key, label]) => (
                 <label key={key} className='w-20'>{label}<input className='field' type='number' min={0} step={0.1} value={c[key]} onChange={(e) => patchSegment(i, { [key]: Number(e.target.value) })} /></label>
               ))}
