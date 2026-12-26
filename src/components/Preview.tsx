@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { captionPlacement, SCRIM, titleShadow } from '@/engines/shared';
+import { captionBox, captionPlacement, SCRIM, titleShadow } from '@/engines/shared';
 import { computeTotalDuration, getDimensions, type VideoProjectConfig } from '@/lib/schema/project';
 
 export function Preview({ project, index }: { project: VideoProjectConfig; index: number }) {
@@ -31,7 +31,7 @@ export function Preview({ project, index }: { project: VideoProjectConfig; index
         </div>
         {caption && (
           <p dir='auto' className='absolute inset-x-[5%] text-center whitespace-pre-wrap' style={{ ...captionPlacement(captions.position, aspectRatio), fontSize: px(captions.style.fontSize), color: captions.style.color }}>
-            <span style={{ background: captions.style.backgroundColor }}>{caption.text}</span>
+            <span style={{ ...captionBox, background: captions.style.backgroundColor }}>{caption.text}</span>
           </p>
         )}
       </div>

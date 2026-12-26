@@ -4,7 +4,7 @@ import {
   staticFile, useCurrentFrame, useVideoConfig,
 } from 'remotion';
 import type { Scene, VideoProjectConfig } from '../../lib/schema/project';
-import { buildTimeline, captionPlacement, FONT_FACES, fontStack, LAYOUT, SCRIM, titleShadow, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
+import { buildTimeline, captionBox, captionPlacement, FONT_FACES, fontStack, LAYOUT, SCRIM, titleShadow, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
 
 export type VideoProps = { config: VideoProjectConfig; assets: PreparedAssets };
 
@@ -67,7 +67,7 @@ export function ProjectVideo({ config, assets }: VideoProps) {
       ))}
       {caption && (
         <div dir='auto' style={{ position: 'absolute', left: LAYOUT.captionInset, right: LAYOUT.captionInset, textAlign: 'center', fontSize: captions.style.fontSize, lineHeight: LAYOUT.lineHeight, color: captions.style.color, whiteSpace: 'pre-wrap', ...captionPlacement(captions.position, config.aspectRatio) }}>
-          <span style={{ background: captions.style.backgroundColor }}>{caption.text}</span>
+          <span style={{ ...captionBox, background: captions.style.backgroundColor }}>{caption.text}</span>
         </div>
       )}
       {assets.voiceover && <Audio src={staticFile(assets.voiceover)} volume={audio.voiceoverVolume} />}

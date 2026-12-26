@@ -66,6 +66,7 @@ html,body{width:${width}px;height:${height}px;overflow:hidden;background:${theme
 .text{max-width:100%;text-align:center;font-size:${LAYOUT.textSize}px;font-weight:700;line-height:${LAYOUT.lineHeight};white-space:pre-wrap;overflow-wrap:break-word}
 .text span{display:inline-block;max-width:100%;text-shadow:${titleShadow()};border-bottom:${LAYOUT.accentHeight}px solid ${theme.accentColor}}
 .caption{position:absolute;left:${LAYOUT.captionInset};right:${LAYOUT.captionInset};${place};text-align:center;font-size:${captions.style.fontSize}px;line-height:${LAYOUT.lineHeight};color:${captions.style.color};white-space:pre-wrap;z-index:5}
+.caption span{padding-inline:${LAYOUT.captionPaddingInline};-webkit-box-decoration-break:clone;box-decoration-break:clone}
 </style>
 </head>
 <body>

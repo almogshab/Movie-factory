@@ -59,4 +59,7 @@ export const titleShadow = (px: (n: number) => string = (n) => `${n}px`) =>
   `0 0 ${px(6)} rgba(0, 0, 0, 0.95), 0 ${px(4)} ${px(24)} rgba(0, 0, 0, 0.85)`;
 
 // Layout in output pixels, matching the editor preview.
-export const LAYOUT = { textPadding: 80, textSize: 90, accentHeight: 14, lineHeight: 1.3, captionInset: '5%' };
+export const LAYOUT = { textPadding: 80, textSize: 90, accentHeight: 14, lineHeight: 1.3, captionInset: '5%', captionPaddingInline: '0.35em' };
+
+/** The caption box: the same side padding on every wrapped line, so letters never touch the edge. */
+export const captionBox = { paddingInline: LAYOUT.captionPaddingInline, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' } as const;
