@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { withFileLock } from './file-lock';
 import { outputFile } from './outputs';
 import { computeTotalDuration, VideoProjectConfigSchema, type VideoProjectConfig } from './schema/project';
 
@@ -28,11 +29,12 @@ export async function loadProject(id: string): Promise<VideoProjectConfig | null
   }
 }
 
-// Serialises read-modify-write cycles, so the render worker and the editor never overwrite each other.
+// Serialises read-modify-write cycles, so the render worker, the editor and the MCP server never overwrite each other.
 const locks = ((globalThis as { projectLocks?: Map<string, Promise<unknown>> }).projectLocks ??= new Map());
 
 function withLock<T>(id: string, task: () => Promise<T>): Promise<T> {
-  const result = (locks.get(id) ?? Promise.resolve()).then(task, task);
+  const locked = () => withFileLock(`${fileFor(id)}.lock`, task, { staleMs: 15_000 });
+  const result = (locks.get(id) ?? Promise.resolve()).then(locked, locked);
   const tail = result.catch(() => {}).finally(() => { if (locks.get(id) === tail) locks.delete(id); });
   locks.set(id, tail);
   return result;

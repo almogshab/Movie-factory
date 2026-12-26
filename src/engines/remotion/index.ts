@@ -5,7 +5,7 @@ import { withWorkDir } from '../prepare';
 import type { RenderEngine } from '../types';
 
 export const remotionEngine: RenderEngine = {
-  async render(config, outputPath) {
+  async render(config, outputPath, onProgress) {
     // Loaded lazily: these packages are heavy and only the worker needs them.
     const { bundle } = await import('@remotion/bundler');
     const { renderMedia, selectComposition } = await import('@remotion/renderer');
@@ -25,7 +25,7 @@ export const remotionEngine: RenderEngine = {
         };
         const inputProps = { config, assets };
         const composition = await selectComposition({ serveUrl, id: 'project', inputProps, ...browser });
-        await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', pixelFormat: 'yuv420p', colorSpace: 'bt709', outputLocation: outputPath, overwrite: true, ...browser });
+        await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', pixelFormat: 'yuv420p', colorSpace: 'bt709', outputLocation: outputPath, overwrite: true, onProgress: ({ progress }) => onProgress?.(progress), ...browser });
       } finally {
         await rm(outDir, { recursive: true, force: true });
       }
