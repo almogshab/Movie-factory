@@ -1,43 +1,46 @@
-import { EnginePicker } from "@/components/EnginePicker";
-import example from "@/lib/schema/example-project.json";
-import { AspectRatioSchema, getDimensions, VideoProjectConfigSchema } from "@/lib/schema/project";
+import { redirect } from 'next/navigation';
+import { ProjectActions } from '@/components/ProjectActions';
+import { listProjects, saveProject } from '@/lib/project-store';
+import { createDefaultProjectConfig } from '@/lib/schema/defaults';
 
-export default function Home() {
-  // Fails the build if the example file drifts from the schema.
-  const project = VideoProjectConfigSchema.parse(example);
+export const dynamic = 'force-dynamic';
 
+const STATUS = { draft: 'טיוטה', queued: 'בתור', rendering: 'ברינדור', completed: 'הושלם', failed: 'נכשל' };
+
+async function createProject() {
+  'use server';
+  const project = await saveProject(createDefaultProjectConfig());
+  redirect(`/projects/${project.id}`);
+}
+
+export default async function Home() {
+  const projects = await listProjects();
   return (
-    <main className="mx-auto max-w-3xl space-y-12 px-6 py-16">
-      <header className="border-b-4 border-[#fca311] pb-6">
-        <h1 className="text-5xl font-black">מפעל הסרטונים</h1>
-        <p className="mt-3 text-lg text-white/80">שלד הפרויקט פועל. הרינדור עצמו עדיין לא מומש.</p>
+    <main className='mx-auto max-w-5xl px-4 py-10'>
+      <header className='mb-8 flex flex-wrap items-center justify-between gap-4 border-b-4 border-[#fca311] pb-4'>
+        <h1 className='text-4xl font-black'>מפעל הסרטונים</h1>
+        <form action={createProject}>
+          <button className='btn btn-primary'>פרויקט חדש</button>
+        </form>
       </header>
-
-      <EnginePicker initial={project.engine} />
-
-      <section>
-        <h2 className="mb-4 text-lg font-bold">פורמטים נתמכים</h2>
-        <ul className="flex flex-wrap items-end gap-8">
-          {AspectRatioSchema.options.map((ratio) => {
-            const { width, height } = getDimensions(ratio);
-            return (
-              <li key={ratio} className="text-center">
-                <div
-                  className="mx-auto border-2 border-white"
-                  style={{ width: width / 12, height: height / 12 }}
-                />
-                <p className="mt-2" dir="ltr">
-                  {ratio} ({width}×{height})
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <p className="text-white/80">
-        קובץ הדוגמה תקין: {project.title}, {project.scenes.length} סצנות, {project.durationInSeconds} שניות.
-      </p>
+      {projects.length === 0 && <p>עדיין אין פרויקטים. לחצו על ״פרויקט חדש״ כדי להתחיל.</p>}
+      <ul className='grid gap-4 md:grid-cols-2'>
+        {projects.map((p) => (
+          <li key={p.id} className='panel space-y-3'>
+            <h2 className='text-xl font-bold break-words'>{p.title}</h2>
+            <p className='flex flex-wrap gap-2 text-sm'>
+              <bdi className='tag'>{p.engine === 'remotion' ? 'Remotion' : 'Hyperframes'}</bdi>
+              <bdi className='tag'>{p.aspectRatio}</bdi>
+              <span className='tag'>{p.durationInSeconds} שנ׳</span>
+              <span className='tag'>{STATUS[p.status]}</span>
+            </p>
+            <p className='text-sm text-white/70'>
+              עודכן {new Date(p.updatedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}
+            </p>
+            <ProjectActions id={p.id} title={p.title} />
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

@@ -1,11 +1,15 @@
-import { saveProject } from "@/lib/project-store";
-import { VideoProjectConfigSchema } from "@/lib/schema/project";
+import { listProjects, loadProject, saveProject } from '@/lib/project-store';
+import { VideoProjectConfigSchema } from '@/lib/schema/project';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  return Response.json(await listProjects());
+}
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  const parsed = VideoProjectConfigSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json({ errors: parsed.error.issues }, { status: 400 });
-  }
+  const parsed = VideoProjectConfigSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ errors: parsed.error.issues }, { status: 400 });
+  if (await loadProject(parsed.data.id)) return Response.json({ error: 'already exists' }, { status: 409 });
   return Response.json(await saveProject(parsed.data), { status: 201 });
 }
