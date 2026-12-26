@@ -47,7 +47,7 @@ npm run build && npm start   # הרצה רגילה
 
 ## תור הרינדור
 
-תור בתוך התהליך, עבודה אחת בכל פעם, בלי Redis. המצב נשמר בקובץ הפרויקט. אם השרת נעצר באמצע רינדור, הפרויקט יסומן "שגיאה" בטעינה הבאה ואפשר להפעיל שוב. התור מתאים לתהליך שרת **יחיד** בלבד.
+תור בתוך התהליך, בלי Redis. נעילת קבצים ב-`data/renders/` מבטיחה רינדור אחד בכל פעם גם כששרת ה-web ושרת ה-MCP רצים יחד, על אותו מחשב. אם התהליך שמרנדר נעצר באמצע, הפרויקט יסומן "שגיאה" בטעינה הבאה ואפשר להפעיל שוב.
 
 הסרטון המוגמר משקף את ההגדרה ברגע שנלחץ הכפתור. אחרי עריכה צריך לרנדר שוב.
 
@@ -65,6 +65,59 @@ npm run build && npm start   # הרצה רגילה
 | POST | `/api/assets` | העלאת תמונה / וידאו / אודיו (`multipart`, שדה `file`) |
 | GET | `/api/assets/<uuid>.<ext>` | הגשת נכס, תומך ב-Range |
 | GET | `/api/outputs/<id>.mp4` | הגשת הסרטון ב-stream, תומך ב-Range |
+
+## שרת MCP (עבודה עם AI חיצוני)
+
+אין במערכת צ'אט או חיבור ל-LLM. לקוח AI חיצוני (Claude Desktop, ‏Cursor, ‏Gemini CLI) מתחבר בפרוטוקול MCP ועובד מול אותם `data/projects/` ו-`data/outputs/` ושני המנועים. שרת ה-web לא חייב לרוץ.
+
+כלים: `get_project_schema`, ‏`list_projects`, ‏`get_project`, ‏`create_project`, ‏`update_project`, ‏`duplicate_project`, ‏`delete_project`, ‏`render_project`, ‏`get_render_status`.
+
+### חיבור ב-stdio
+
+מוסיפים לקובץ ההגדרות של הלקוח (נתיב מלא לתיקיית הפרויקט):
+
+```json
+{
+  "mcpServers": {
+    "movie-factory": {
+      "command": "npm",
+      "args": ["--prefix", "/absolute/path/to/Movie-factory", "run", "--silent", "mcp"]
+    }
+  }
+}
+```
+
+| לקוח | קובץ |
+|---|---|
+| Claude Desktop | `claude_desktop_config.json` (‏Settings ← Developer ← Edit Config) |
+| Cursor | `~/.cursor/mcp.json` |
+| Gemini CLI | `~/.gemini/settings.json` |
+
+- `--silent` חובה: בלעדיו `npm` כותב ל-stdout ומשבש את הפרוטוקול.
+- ב-Windows: ‏`"command": "cmd"`, ‏`"args": ["/c", "npm", "--prefix", ...]`.
+- השרת טוען את `.env.local` ו-`.env`, כך ש-`CHROME_PATH` ושאר המשתנים חלים גם עליו.
+
+### HTTP (כבוי כברירת מחדל)
+
+```bash
+MCP_AUTH_TOKEN=$(openssl rand -hex 32)   # שמרו אותו, למשל ב-.env.local
+MCP_AUTH_TOKEN=$MCP_AUTH_TOKEN npm run mcp -- --http
+```
+
+הכתובת היא `http://127.0.0.1:3333/mcp` (Streamable HTTP), ובכל בקשה נדרשת הכותרת `Authorization: Bearer <token>`, אחרת 401. בלי טוקן השרת לא עולה. ב-Gemini CLI:
+
+```json
+{ "mcpServers": { "movie-factory": { "httpUrl": "http://127.0.0.1:3333/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+ההאזנה מקומית בלבד. לשינוי: `MCP_HTTP_HOST`, ‏`MCP_HTTP_PORT`. אין TLS, ולכן לגישה מרחוק השתמשו במנהרה מאובטחת (SSH או VPN) ולא בחשיפה ישירה.
+
+### כדאי לדעת
+
+- אחרי עריכה דרך MCP לוחצים **רענן מהדיסק** בעורך או בספרייה. שמירה מעורך שלא רוענן תדרוס את שינויי ה-AI.
+- נכסים: כתובת `http(s)`, או `/api/assets/<uuid>.<ext>` של קובץ שכבר הועלה דרך הממשק. אין כלי להעלאת קבצים, ונתיבים מקומיים נדחים.
+- רינדור רץ בתהליך שקיבל את הבקשה, ועדיין רק אחד בכל פעם (נעילה ב-`data/renders/`). סגירת לקוח ה-AI עלולה לעצור רינדור שהוא התחיל, והפרויקט יסומן "שגיאה".
+- קישור ה-MP4 ב-`get_render_status` עובד כששרת ה-web רץ (`APP_URL`, ברירת מחדל `http://localhost:3000`). מוחזר גם נתיב הקובץ.
 
 ## אבטחה
 
@@ -95,5 +148,7 @@ src/lib/schema/           סכמת Zod, ברירות מחדל ודוגמה
 src/lib/project-store.ts  שמירה וטעינה של הגדרות
 src/engines/              asset-resolver, ‏prepare, ‏shared, ‏remotion/, ‏hyperframes/
 src/worker/               תור הרינדור
+src/mcp/                  שרת MCP (stdio ו-HTTP)
+src/lib/project-tools.ts  פעולות הפרויקטים והרינדור של ה-MCP
 data/                     דאטה מקומית (לא נכנסת ל-git)
 ```
