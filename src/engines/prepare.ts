@@ -1,9 +1,9 @@
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { computeTotalDuration, type VideoProjectConfig } from '@/lib/schema/project';
-import { MAX_MB, detectExtension } from '@/lib/assets';
 import { assertFfmpeg, resolveAssetForRender, run } from './asset-resolver';
+import { assertMediaKind, downloadAsset, type AssetKind } from './safe-download';
 import { buildTimeline, FONT_FACES, type PreparedAssets } from './shared';
 
 const ffmpeg = async (args: string[], label: string) => {
@@ -12,23 +12,18 @@ const ffmpeg = async (args: string[], label: string) => {
   });
 };
 
-// Remote inputs may only use network protocols, so a hostile playlist cannot read local files.
-const input = (source: string) => [
-  '-protocol_whitelist', /^https?:/.test(source) ? 'http,https,tcp,tls,crypto' : 'file',
-  '-i', source,
-];
+// FFmpeg only ever sees local files. Remote assets are downloaded by downloadAsset() first.
+const input = (file: string) => ['-protocol_whitelist', 'file', '-i', file];
 
-async function fetchImage(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`הורדת התמונה נכשלה (${response.status}): ${url}`);
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
-    size += chunk.length;
-    if (size > MAX_MB.image * 1024 * 1024) throw new Error(`התמונה גדולה מ-${MAX_MB.image}MB: ${url}`);
-    chunks.push(chunk);
+/** Returns a validated local file for an asset URL. */
+async function localAsset(url: string, kind: AssetKind, scratch: string) {
+  const source = await resolveAssetForRender(url);
+  if (/^https?:/i.test(source)) {
+    await downloadAsset(source, scratch, kind);
+    return scratch;
   }
-  return Buffer.concat(chunks);
+  await assertMediaKind(source, kind, url);
+  return source;
 }
 
 /**
@@ -51,7 +46,7 @@ export async function withWorkDir(
     const assets: PreparedAssets = { media: {} };
     for (const [i, { scene, frames }] of buildTimeline(config).scenes.entries()) {
       if (scene.type === 'text' || !scene.assetUrl) continue;
-      const source = await resolveAssetForRender(scene.assetUrl);
+      const source = await localAsset(scene.assetUrl, scene.type, path.join(dir, 'assets', `raw-${i}`));
       if (scene.type === 'video') {
         const name = `assets/scene-${i}.mp4`;
         await ffmpeg([
@@ -62,16 +57,11 @@ export async function withWorkDir(
         ], `סרטון בסצנה ${i + 1}`);
         assets.media[scene.id] = name;
       } else {
-        const bytes = /^https?:/.test(source) ? await fetchImage(source) : null;
-        const raw = path.join(dir, 'assets', `raw-${i}`);
-        if (bytes) await writeFile(raw, bytes);
-        else await copyFile(source, raw);
-        const ext = detectExtension(bytes ?? (await readFile(raw)));
-        if (!ext || !['png', 'jpg', 'gif', 'webp'].includes(ext)) throw new Error(`הקובץ בסצנה ${i + 1} אינו תמונה נתמכת`);
+        const ext = await assertMediaKind(source, 'image', scene.assetUrl);
         // Animated GIFs are flattened to their first frame in both engines.
         const name = `assets/scene-${i}.${ext === 'gif' ? 'png' : ext}`;
-        if (ext === 'gif') await ffmpeg(['-i', raw, '-frames:v', '1', path.join(dir, name)], `תמונה בסצנה ${i + 1}`);
-        else await copyFile(raw, path.join(dir, name));
+        if (ext === 'gif') await ffmpeg([...input(source), '-frames:v', '1', path.join(dir, name)], `תמונה בסצנה ${i + 1}`);
+        else await copyFile(source, path.join(dir, name));
         assets.media[scene.id] = name;
       }
     }
@@ -84,7 +74,7 @@ export async function withWorkDir(
       if (!url) continue;
       const name = `assets/${key}.wav`;
       await ffmpeg([
-        ...(loop ? ['-stream_loop', '-1'] : []), ...input(await resolveAssetForRender(url)),
+        ...(loop ? ['-stream_loop', '-1'] : []), ...input(await localAsset(url, 'audio', path.join(dir, 'assets', `raw-${key}`))),
         '-vn', '-af', `asetpts=N/SR/TB,apad,atrim=end=${total}`, '-ar', '48000', '-ac', '2', path.join(dir, name),
       ], label);
       assets[key] = name;
