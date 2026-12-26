@@ -1,5 +1,6 @@
-import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { outputFile } from './outputs';
 import { computeTotalDuration, VideoProjectConfigSchema, type VideoProjectConfig } from './schema/project';
 
 const dir = path.join(process.cwd(), 'data', 'projects');
@@ -27,6 +28,24 @@ export async function loadProject(id: string): Promise<VideoProjectConfig | null
   }
 }
 
+// Serialises read-modify-write cycles, so the render worker and the editor never overwrite each other.
+const locks = ((globalThis as { projectLocks?: Map<string, Promise<unknown>> }).projectLocks ??= new Map());
+
+function withLock<T>(id: string, task: () => Promise<T>): Promise<T> {
+  const result = (locks.get(id) ?? Promise.resolve()).then(task, task);
+  const tail = result.catch(() => {}).finally(() => { if (locks.get(id) === tail) locks.delete(id); });
+  locks.set(id, tail);
+  return result;
+}
+
+/** Returns null if the project no longer exists (it is never re-created). */
+export function updateProject(id: string, change: (current: VideoProjectConfig) => VideoProjectConfig) {
+  return withLock(id, async () => {
+    const current = await loadProject(id);
+    return current ? saveProject(change(current)) : null;
+  });
+}
+
 export async function listProjects() {
   const names = await readdir(dir).catch((e) => {
     if (isMissing(e)) return [] as string[];
@@ -43,14 +62,17 @@ export async function listProjects() {
   return loaded.filter((p) => p !== null).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function deleteProject(id: string) {
-  try {
-    await unlink(fileFor(id));
+export function deleteProject(id: string) {
+  return withLock(id, async () => {
+    try {
+      await unlink(fileFor(id));
+    } catch (e) {
+      if (isMissing(e)) return false;
+      throw e;
+    }
+    await rm(outputFile(id), { force: true });
     return true;
-  } catch (e) {
-    if (isMissing(e)) return false;
-    throw e;
-  }
+  });
 }
 
 export async function duplicateProject(id: string) {
@@ -64,6 +86,7 @@ export async function duplicateProject(id: string) {
     title: source.title.slice(0, 200 - suffix.length) + suffix,
     status: 'draft',
     outputPath: undefined,
+    renderError: undefined,
     createdAt: now,
     updatedAt: now,
   });

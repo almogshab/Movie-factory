@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { assetDir, MIME } from '@/lib/assets';
+import { ASSET_FILENAME, assetDir, MIME } from '@/lib/assets';
 
 export async function GET(request: Request, { params }: { params: Promise<{ filename: string }> }) {
   const { filename } = await params;
-  const ext = /^[0-9a-f-]{36}\.([a-z0-9]+)$/.exec(filename)?.[1];
-  const data = ext && ext in MIME ? await readFile(path.join(assetDir, filename)).catch(() => null) : null;
+  const ext = ASSET_FILENAME.exec(filename)?.[1];
+  const data = ext ? await readFile(path.join(assetDir, filename)).catch(() => null) : null;
   if (!data) return new Response('Not found', { status: 404 });
   const headers: Record<string, string> = {
     'Content-Type': MIME[ext as keyof typeof MIME],

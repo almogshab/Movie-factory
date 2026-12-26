@@ -2,10 +2,11 @@ import { redirect } from 'next/navigation';
 import { ProjectActions } from '@/components/ProjectActions';
 import { listProjects, saveProject } from '@/lib/project-store';
 import { createDefaultProjectConfig } from '@/lib/schema/defaults';
+import { recoverInterrupted } from '@/worker';
 
 export const dynamic = 'force-dynamic';
 
-const STATUS = { draft: 'טיוטה', queued: 'בתור', rendering: 'ברינדור', completed: 'הושלם', failed: 'נכשל' };
+const STATUS = { draft: 'טיוטה', queued: 'ממתין בתור', rendering: 'מרנדר', completed: 'מוכן', failed: 'שגיאה' };
 
 async function createProject() {
   'use server';
@@ -14,7 +15,7 @@ async function createProject() {
 }
 
 export default async function Home() {
-  const projects = await listProjects();
+  const projects = await Promise.all((await listProjects()).map(recoverInterrupted));
   return (
     <main className='mx-auto max-w-5xl px-4 py-10'>
       <header className='mb-8 flex flex-wrap items-center justify-between gap-4 border-b-4 border-[#fca311] pb-4'>
@@ -37,6 +38,12 @@ export default async function Home() {
             <p className='text-sm text-white/70'>
               עודכן {new Date(p.updatedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}
             </p>
+            {p.status === 'completed' && p.outputPath && (
+              <p className='flex gap-4 text-sm'>
+                <a className='underline' href={p.outputPath} target='_blank' rel='noreferrer'>צפייה בסרטון</a>
+                <a className='underline' href={p.outputPath} download={`${p.title}.mp4`}>הורד MP4</a>
+              </p>
+            )}
             <ProjectActions id={p.id} title={p.title} />
           </li>
         ))}

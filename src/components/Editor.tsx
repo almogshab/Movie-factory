@@ -10,6 +10,8 @@ import { Preview } from './Preview';
 
 const FONTS = ['Heebo', 'Rubik', 'Assistant', 'Arial', 'Georgia'].map((f) => `${f}, Arial, sans-serif`);
 const SCENE_TYPES = { text: 'טקסט', image: 'תמונה', video: 'וידאו' };
+const RENDER_STATUS = { draft: 'טיוטה', queued: 'ממתין בתור', rendering: 'מרנדר', completed: 'מוכן', failed: 'שגיאה' };
+const renderState = ({ status, outputPath, renderError, updatedAt }: Config) => ({ status, outputPath, renderError, updatedAt });
 
 export function Editor({ initial }: { initial: Config }) {
   const router = useRouter();
@@ -18,6 +20,10 @@ export function Editor({ initial }: { initial: Config }) {
   const [selected, setSelected] = useState(initial.scenes[0].id);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  // Server-owned state is kept apart from the edited project, so polling never discards edits.
+  const [render, setRender] = useState(() => renderState(initial));
+  const [renderMessage, setRenderMessage] = useState('');
+  const rendering = render.status === 'queued' || render.status === 'rendering';
   const dirty = JSON.stringify(project) !== saved;
   const index = Math.max(0, project.scenes.findIndex((s) => s.id === selected));
   const { theme, audio, captions, scenes } = project;
@@ -28,6 +34,32 @@ export function Editor({ initial }: { initial: Config }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+
+  useEffect(() => {
+    if (!rendering) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      const next: Config | null = await fetch(`/api/projects/${initial.id}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (stopped) return;
+      if (next) setRender(renderState(next));
+      timer = setTimeout(poll, 2000);
+    };
+    timer = setTimeout(poll, 2000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [rendering, initial.id]);
+
+  async function createVideo() {
+    setBusy(true);
+    setRenderMessage('');
+    if (!dirty || (await save())) {
+      const res = await fetch(`/api/projects/${project.id}/render`, { method: 'POST' }).catch(() => null);
+      const body = await res?.json().catch(() => null);
+      if (res?.status === 202) setRender(renderState(body));
+      else setRenderMessage(`לא ניתן להתחיל רינדור: ${body?.error ?? 'אין תקשורת עם השרת'}`);
+    }
+    setBusy(false);
+  }
 
   const patch = (p: Partial<Config>) => setProject((c) => ({ ...c, ...p }));
   const patchTheme = (p: Partial<Config['theme']>) => setProject((c) => ({ ...c, theme: { ...c.theme, ...p } }));
@@ -190,6 +222,18 @@ export function Editor({ initial }: { initial: Config }) {
           <button className='btn' disabled={busy} onClick={duplicate}>שכפל פרויקט</button>
         </div>
         <p role='status'>{dirty && (status === 'נשמר ✓' || !status) ? 'יש שינויים שלא נשמרו' : status}</p>
+        <section className='panel space-y-3'>
+          <button className='btn btn-primary w-full py-3 text-lg' disabled={busy || rendering} onClick={createVideo}>צור סרטון (MP4)</button>
+          <p aria-live='polite'>סטטוס: <strong>{RENDER_STATUS[render.status]}</strong></p>
+          {render.status === 'failed' && <p role='alert' className='break-words text-red-300'>{render.renderError}</p>}
+          {renderMessage && <p role='alert' className='break-words text-red-300'>{renderMessage}</p>}
+          {render.status === 'completed' && render.outputPath && (
+            <>
+              <video key={render.updatedAt} className='mx-auto max-h-[60vh] w-full' controls playsInline preload='metadata' src={`${render.outputPath}?v=${encodeURIComponent(render.updatedAt)}`} />
+              <a className='btn inline-block' href={render.outputPath} download={`${project.title}.mp4`}>הורד MP4</a>
+            </>
+          )}
+        </section>
       </aside>
     </main>
   );

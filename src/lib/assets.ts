@@ -6,6 +6,8 @@ export const MIME = {
   mp4: 'video/mp4', webm: 'video/webm',
   mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4',
 } as const;
+// <uuid 8-4-4-4-12>.<known extension>
+export const ASSET_FILENAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|gif|webp|mp4|webm|mp3|wav|ogg|m4a)$/;
 export const MAX_MB = { image: 10, audio: 30, video: 100 };
 
 // The type is decided by the file's bytes, never by its name or declared MIME.

@@ -1,5 +1,6 @@
-import { deleteProject, loadProject, saveProject } from '@/lib/project-store';
+import { deleteProject, loadProject, updateProject } from '@/lib/project-store';
 import { VideoProjectConfigSchema } from '@/lib/schema/project';
+import { recoverInterrupted } from '@/worker';
 
 type Context = { params: Promise<{ id: string }> };
 const readId = async ({ params }: Context) => VideoProjectConfigSchema.shape.id.safeParse((await params).id).data;
@@ -8,7 +9,7 @@ const notFound = () => Response.json({ error: 'not found' }, { status: 404 });
 export async function GET(_request: Request, context: Context) {
   const id = await readId(context);
   const project = id ? await loadProject(id) : null;
-  return project ? Response.json(project) : notFound();
+  return project ? Response.json(await recoverInterrupted(project)) : notFound();
 }
 
 export async function PUT(request: Request, context: Context) {
@@ -18,7 +19,9 @@ export async function PUT(request: Request, context: Context) {
   const parsed = VideoProjectConfigSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ errors: parsed.error.issues }, { status: 400 });
   if (parsed.data.id !== id) return Response.json({ error: 'id mismatch' }, { status: 400 });
-  return Response.json(await saveProject({ ...parsed.data, createdAt: existing.createdAt }));
+  // Render state belongs to the server: an editor holding stale values must not overwrite it.
+  const saved = await updateProject(existing.id, ({ createdAt, status, outputPath, renderError }) => ({ ...parsed.data, createdAt, status, outputPath, renderError }));
+  return saved ? Response.json(saved) : notFound();
 }
 
 export async function DELETE(_request: Request, context: Context) {

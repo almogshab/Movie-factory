@@ -48,6 +48,7 @@ export const VideoProjectConfigSchema = z.object({
   scenes: z.array(SceneSchema).min(1),
   status: StatusSchema,
   outputPath: z.string().optional(),
+  renderError: z.string().optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
