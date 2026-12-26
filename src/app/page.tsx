@@ -1,19 +1,12 @@
-import { redirect } from 'next/navigation';
+import { CreateProjectButton } from '@/components/CreateProjectButton';
 import { ProjectActions } from '@/components/ProjectActions';
 import { RefreshButton } from '@/components/RefreshButton';
-import { listProjects, saveProject } from '@/lib/project-store';
-import { createDefaultProjectConfig } from '@/lib/schema/defaults';
+import { listProjects } from '@/lib/project-store';
 import { recoverInterrupted } from '@/worker';
 
 export const dynamic = 'force-dynamic';
 
 const STATUS = { draft: 'טיוטה', queued: 'ממתין בתור', rendering: 'מרנדר', completed: 'מוכן', failed: 'שגיאה' };
-
-async function createProject() {
-  'use server';
-  const project = await saveProject(createDefaultProjectConfig());
-  redirect(`/projects/${project.id}`);
-}
 
 export default async function Home() {
   const projects = await Promise.all((await listProjects()).map(recoverInterrupted));
@@ -23,9 +16,7 @@ export default async function Home() {
         <h1 className='text-4xl font-black'>מפעל הסרטונים</h1>
         <div className='flex items-center gap-2'>
           <RefreshButton />
-          <form action={createProject}>
-            <button className='btn btn-primary'>פרויקט חדש</button>
-          </form>
+          <CreateProjectButton />
         </div>
       </header>
       {projects.length === 0 && <p>עדיין אין פרויקטים. לחצו על ״פרויקט חדש״ כדי להתחיל.</p>}
