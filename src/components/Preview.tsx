@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { captionPlacement, SCRIM, titleShadow } from '@/engines/shared';
 import { computeTotalDuration, getDimensions, type VideoProjectConfig } from '@/lib/schema/project';
 
 export function Preview({ project, index }: { project: VideoProjectConfig; index: number }) {
@@ -11,7 +12,6 @@ export function Preview({ project, index }: { project: VideoProjectConfig; index
   const time = computeTotalDuration(scenes.slice(0, index)) + Math.min(offset, scene.durationInSeconds);
   const caption = captions.enabled ? captions.segments.find((s) => time >= s.start && time < s.end) : undefined;
   const px = (value: number) => `${(value / width) * 100}cqw`;
-  const place = { top: 'top-[6%]', center: 'top-1/2 -translate-y-1/2', bottom: 'bottom-[8%]' }[captions.position];
 
   return (
     <div>
@@ -22,14 +22,15 @@ export function Preview({ project, index }: { project: VideoProjectConfig; index
         <div key={`${scene.id}-${scene.transition}`} className={`absolute inset-0 tr-${scene.transition}`}>
           {scene.type === 'image' && scene.assetUrl && <img src={scene.assetUrl} alt='' className='size-full object-cover' />}
           {scene.type === 'video' && scene.assetUrl && <video src={scene.assetUrl} className='size-full object-cover' autoPlay muted loop playsInline />}
+          {scene.type !== 'text' && scene.text && <div className='absolute inset-0' style={{ background: SCRIM }} />}
           {scene.text && (
             <div className='absolute inset-0 flex items-center justify-center text-center font-bold break-words whitespace-pre-wrap' style={{ padding: px(80), fontSize: px(90) }}>
-              <span dir='auto' style={{ borderBottom: `${px(14)} solid ${theme.accentColor}` }}>{scene.text}</span>
+              <span dir='auto' style={{ display: 'inline-block', maxWidth: '100%', textShadow: titleShadow(px), borderBottom: `${px(14)} solid ${theme.accentColor}` }}>{scene.text}</span>
             </div>
           )}
         </div>
         {caption && (
-          <p dir='auto' className={`absolute inset-x-[5%] text-center ${place}`} style={{ fontSize: px(captions.style.fontSize), color: captions.style.color }}>
+          <p dir='auto' className='absolute inset-x-[5%] text-center whitespace-pre-wrap' style={{ ...captionPlacement(captions.position, aspectRatio), fontSize: px(captions.style.fontSize), color: captions.style.color }}>
             <span style={{ background: captions.style.backgroundColor }}>{caption.text}</span>
           </p>
         )}

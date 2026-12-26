@@ -46,11 +46,17 @@ export function buildTimeline(config: VideoProjectConfig) {
   return { scenes: scenes.filter((s) => s.frames > 0), totalFrames };
 }
 
-export function captionPlacement(position: VideoProjectConfig['captions']['position']) {
+export function captionPlacement(position: VideoProjectConfig['captions']['position'], aspectRatio: VideoProjectConfig['aspectRatio']) {
   if (position === 'top') return { top: '6%' };
   if (position === 'center') return { top: '50%', transform: 'translateY(-50%)' };
-  return { bottom: '8%' };
+  // Reels, TikTok and Shorts cover the bottom of a vertical frame with their own controls.
+  return { bottom: aspectRatio === '9:16' ? '20%' : '8%' };
 }
+
+/** Dims photos and footage behind a title. */
+export const SCRIM = 'rgba(0, 0, 0, 0.45)';
+export const titleShadow = (px: (n: number) => string = (n) => `${n}px`) =>
+  `0 0 ${px(6)} rgba(0, 0, 0, 0.95), 0 ${px(4)} ${px(24)} rgba(0, 0, 0, 0.85)`;
 
 // Layout in output pixels, matching the editor preview.
 export const LAYOUT = { textPadding: 80, textSize: 90, accentHeight: 14, lineHeight: 1.3, captionInset: '5%' };

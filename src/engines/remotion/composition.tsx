@@ -4,7 +4,7 @@ import {
   staticFile, useCurrentFrame, useVideoConfig,
 } from 'remotion';
 import type { Scene, VideoProjectConfig } from '../../lib/schema/project';
-import { buildTimeline, captionPlacement, FONT_FACES, fontStack, LAYOUT, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
+import { buildTimeline, captionPlacement, FONT_FACES, fontStack, LAYOUT, SCRIM, titleShadow, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
 
 export type VideoProps = { config: VideoProjectConfig; assets: PreparedAssets };
 
@@ -33,6 +33,7 @@ function SceneView({ scene, src, accent }: { scene: Scene; src?: string; accent:
     <AbsoluteFill style={style}>
       {src && scene.type === 'image' && <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       {src && scene.type === 'video' && <OffthreadVideo muted src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+      {scene.type !== 'text' && scene.text && <AbsoluteFill style={{ background: SCRIM }} />}
       <SceneText scene={scene} accent={accent} />
     </AbsoluteFill>
   );
@@ -43,7 +44,7 @@ function SceneText({ scene, accent }: { scene: Scene; accent: string }) {
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: LAYOUT.textPadding, boxSizing: 'border-box' }}>
       <div dir='auto' style={{ maxWidth: '100%', textAlign: 'center', fontSize: LAYOUT.textSize, fontWeight: 700, lineHeight: LAYOUT.lineHeight, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}>
-        <span style={{ borderBottom: `${LAYOUT.accentHeight}px solid ${accent}` }}>{scene.text}</span>
+        <span style={{ display: 'inline-block', maxWidth: '100%', textShadow: titleShadow(), borderBottom: `${LAYOUT.accentHeight}px solid ${accent}` }}>{scene.text}</span>
       </div>
     </AbsoluteFill>
   );
@@ -65,7 +66,7 @@ export function ProjectVideo({ config, assets }: VideoProps) {
         </Sequence>
       ))}
       {caption && (
-        <div dir='auto' style={{ position: 'absolute', left: LAYOUT.captionInset, right: LAYOUT.captionInset, textAlign: 'center', fontSize: captions.style.fontSize, lineHeight: LAYOUT.lineHeight, color: captions.style.color, whiteSpace: 'pre-wrap', ...captionPlacement(captions.position) }}>
+        <div dir='auto' style={{ position: 'absolute', left: LAYOUT.captionInset, right: LAYOUT.captionInset, textAlign: 'center', fontSize: captions.style.fontSize, lineHeight: LAYOUT.lineHeight, color: captions.style.color, whiteSpace: 'pre-wrap', ...captionPlacement(captions.position, config.aspectRatio) }}>
           <span style={{ background: captions.style.backgroundColor }}>{caption.text}</span>
         </div>
       )}

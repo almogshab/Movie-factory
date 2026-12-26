@@ -1,5 +1,5 @@
 import { getDimensions, type VideoProjectConfig } from '@/lib/schema/project';
-import { buildTimeline, captionPlacement, FONT_FACES, fontStack, LAYOUT, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
+import { buildTimeline, captionPlacement, FONT_FACES, fontStack, LAYOUT, SCRIM, titleShadow, TRANSITION_SECONDS, type PreparedAssets } from '../shared';
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -21,7 +21,7 @@ export function buildHtml(config: VideoProjectConfig, assets: PreparedAssets) {
       : scene.type === 'video' ? `<video id="media-${i}" ${timed(start, duration, 1)} src="${src}" muted playsinline></video>`
       : `<img id="media-${i}" ${timed(start, duration, 1)} src="${src}" alt="">`;
     const text = scene.text
-      ? `<div id="text-${i}" ${timed(start, duration, 2)}><div class="text" dir="auto"><span>${escape(scene.text)}</span></div></div>`
+      ? `<div id="text-${i}" ${timed(start, duration, 2)}${scene.type === 'text' ? '' : ` style="background:${SCRIM}"`}><div class="text" dir="auto"><span>${escape(scene.text)}</span></div></div>`
       : '';
     const fromState = { fade: { opacity: 0 }, slide: { xPercent: -100 }, zoom: { opacity: 0, scale: 0.6 }, none: null }[scene.transition];
     if (fromState) {
@@ -32,7 +32,7 @@ export function buildHtml(config: VideoProjectConfig, assets: PreparedAssets) {
     return `<div id="scene-${i}" class="scene">${media}${text}</div>`;
   });
 
-  const place = Object.entries(captionPlacement(captions.position)).map(([k, v]) => `${k}:${v}`).join(';');
+  const place = Object.entries(captionPlacement(captions.position, config.aspectRatio)).map(([k, v]) => `${k}:${v}`).join(';');
   const captionHtml = !captions.enabled ? [] : captions.segments.flatMap((segment, i) => {
     const start = Math.ceil(segment.start * fps - 1e-6) / fps;
     // Like the other engine, only the first matching segment is shown when segments overlap.
@@ -64,7 +64,7 @@ html,body{width:${width}px;height:${height}px;overflow:hidden;background:${theme
 .scene>.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scene>div.clip{display:flex;align-items:center;justify-content:center;padding:${LAYOUT.textPadding}px}
 .text{max-width:100%;text-align:center;font-size:${LAYOUT.textSize}px;font-weight:700;line-height:${LAYOUT.lineHeight};white-space:pre-wrap;overflow-wrap:break-word}
-.text span{border-bottom:${LAYOUT.accentHeight}px solid ${theme.accentColor}}
+.text span{display:inline-block;max-width:100%;text-shadow:${titleShadow()};border-bottom:${LAYOUT.accentHeight}px solid ${theme.accentColor}}
 .caption{position:absolute;left:${LAYOUT.captionInset};right:${LAYOUT.captionInset};${place};text-align:center;font-size:${captions.style.fontSize}px;line-height:${LAYOUT.lineHeight};color:${captions.style.color};white-space:pre-wrap;z-index:5}
 </style>
 </head>
