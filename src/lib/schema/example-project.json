@@ -1,0 +1,23 @@
+{
+  "id": "example-project",
+  "title": "סרטון לדוגמה",
+  "engine": "hyperframes",
+  "aspectRatio": "9:16",
+  "fps": 30,
+  "durationInSeconds": 6,
+  "theme": { "backgroundColor": "#14213d", "textColor": "#ffffff", "accentColor": "#fca311", "fontFamily": "Heebo, Arial, sans-serif" },
+  "audio": { "voiceoverVolume": 1, "musicVolume": 0.3 },
+  "captions": {
+    "enabled": true,
+    "segments": [{ "start": 0, "end": 3, "text": "ברוכים הבאים" }],
+    "position": "bottom",
+    "style": { "fontSize": 48, "color": "#ffffff" }
+  },
+  "scenes": [
+    { "id": "s1", "type": "text", "text": "ברוכים הבאים", "durationInSeconds": 3, "transition": "fade" },
+    { "id": "s2", "type": "text", "text": "מפעל הסרטונים", "durationInSeconds": 3, "transition": "slide" }
+  ],
+  "status": "draft",
+  "createdAt": "2026-12-26T12:00:00.000Z",
+  "updatedAt": "2026-12-26T12:00:00.000Z"
+}
