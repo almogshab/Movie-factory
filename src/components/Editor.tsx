@@ -22,6 +22,8 @@ export function Editor({ initial }: { initial: Config }) {
   const [selected, setSelected] = useState(initial.scenes[0].id);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  // Bumped on every reload from disk, so the preview restarts with the new content.
+  const [revision, setRevision] = useState(0);
   // Server-owned state is kept apart from the edited project, so polling never discards edits.
   const [render, setRender] = useState(() => renderState(initial));
   const [renderMessage, setRenderMessage] = useState('');
@@ -105,6 +107,24 @@ export function Editor({ initial }: { initial: Config }) {
     if (ok) setSaved(sent);
     setStatus(ok ? 'נשמר ✓' : 'השמירה נכשלה. נסו שוב.');
     return ok;
+  }
+
+  // Picks up changes made outside this page, for example by an AI client over MCP.
+  async function reload() {
+    if (dirty && !confirm('יש שינויים שלא נשמרו. לטעון מהדיסק ולדרוס אותם?')) return;
+    setBusy(true);
+    setStatus('טוען…');
+    const next: Config | null = await fetch(`/api/projects/${project.id}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (next) {
+      setProject(next);
+      setSaved(JSON.stringify(next));
+      setRender(renderState(next));
+      setRenderMessage('');
+      setSelected((id) => (next.scenes.some((s) => s.id === id) ? id : next.scenes[0].id));
+      setRevision((n) => n + 1);
+    }
+    setStatus(next ? 'נטען מהדיסק ✓' : 'הטעינה נכשלה. ייתכן שהפרויקט נמחק.');
+    setBusy(false);
   }
 
   async function duplicate() {
@@ -225,12 +245,13 @@ export function Editor({ initial }: { initial: Config }) {
       </div>
 
       <aside className='order-1 space-y-3 lg:sticky lg:top-4 lg:order-2 lg:self-start'>
-        <Preview key={scenes[index].id} project={project} index={index} />
+        <Preview key={`${scenes[index].id}-${revision}`} project={project} index={index} />
         <div className='flex flex-wrap gap-2'>
           <button className='btn btn-primary' disabled={busy} onClick={async () => { setBusy(true); await save(); setBusy(false); }}>שמור שינויים</button>
           <button className='btn' disabled={busy} onClick={duplicate}>שכפל פרויקט</button>
+          <button className='btn text-sm' disabled={busy} onClick={reload}>רענן מהדיסק</button>
         </div>
-        <p role='status'>{dirty && (status === 'נשמר ✓' || !status) ? 'יש שינויים שלא נשמרו' : status}</p>
+        <p role='status'>{dirty && (status.endsWith('✓') || !status) ? 'יש שינויים שלא נשמרו' : status}</p>
         <section className='panel space-y-3'>
           <button className='btn btn-primary w-full py-3 text-lg' disabled={busy || rendering} onClick={createVideo}>צור סרטון (MP4)</button>
           <p aria-live='polite'>סטטוס: <strong>{RENDER_STATUS[render.status]}</strong></p>

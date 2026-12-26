@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ProjectActions } from '@/components/ProjectActions';
+import { RefreshButton } from '@/components/RefreshButton';
 import { listProjects, saveProject } from '@/lib/project-store';
 import { createDefaultProjectConfig } from '@/lib/schema/defaults';
 import { recoverInterrupted } from '@/worker';
@@ -20,9 +21,12 @@ export default async function Home() {
     <main className='mx-auto max-w-5xl px-4 py-10'>
       <header className='mb-8 flex flex-wrap items-center justify-between gap-4 border-b-4 border-[#fca311] pb-4'>
         <h1 className='text-4xl font-black'>מפעל הסרטונים</h1>
-        <form action={createProject}>
-          <button className='btn btn-primary'>פרויקט חדש</button>
-        </form>
+        <div className='flex items-center gap-2'>
+          <RefreshButton />
+          <form action={createProject}>
+            <button className='btn btn-primary'>פרויקט חדש</button>
+          </form>
+        </div>
       </header>
       {projects.length === 0 && <p>עדיין אין פרויקטים. לחצו על ״פרויקט חדש״ כדי להתחיל.</p>}
       <ul className='grid gap-4 md:grid-cols-2'>
