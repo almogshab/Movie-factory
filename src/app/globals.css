@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-body { background: #14213d; color: #fff; font-family: Heebo, Arial, sans-serif; color-scheme: dark; accent-color: #fca311; }
+body { background: #080d1a; color: #fff; font-family: Heebo, Arial, sans-serif; color-scheme: dark; accent-color: #fca311; }
 
 @layer components {
   .panel { background: #1d2d50; padding: 1rem; border-radius: 0.5rem; }
