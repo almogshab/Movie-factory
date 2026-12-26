@@ -2,7 +2,9 @@
   "name": "movie-factory",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=20.9" },
+  "engines": {
+    "node": ">=22.19"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,9 +12,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/assistant": "^6.0.0",
+    "@fontsource/heebo": "^6.0.0",
+    "@fontsource/rubik": "^6.0.0",
+    "@hyperframes/producer": "^0.10.75",
+    "@remotion/bundler": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
+    "gsap": "^3.15.1",
     "next": "^16.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "remotion": "^4.0.551",
     "zod": "^4.1.0"
   },
   "devDependencies": {
